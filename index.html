@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>회의 타이머</title>
+<style>
+:root{--blue:#1260cf;--pale:#e5edff;--pill:#c9dcff;--ink:#10243d;--muted:#52647b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px;background:#f7f9fc;font-family:Arial,"Noto Sans KR",sans-serif;color:var(--ink)}
+.card{width:min(100%,900px);min-height:min(570px,calc(100vh - 36px));background:var(--pale);border:1px solid #d1dbea;border-radius:14px;padding:14px 12px 12px;display:flex;flex-direction:column;box-shadow:0 5px 20px #21417010}
+.top,.tabs,.tools,.clock,.adjust,.actions{display:flex;align-items:center}
+.top{gap:8px}.tabs{gap:5px}.tab,.tool{border:0;border-radius:999px;background:transparent;color:var(--ink);padding:10px 15px;font:inherit;cursor:pointer}.tab.active{background:#b9d2ff}.tools{margin-left:auto;gap:4px}.tool{color:#0758bf;font-size:19px}
+.main{flex:1;min-height:290px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 12px 22px}.clock{gap:17px}.dot{color:#e32424;font-size:30px}.time{width:180px;border:0;border-bottom:1px solid #b9cbe5;background:transparent;color:var(--ink);font-size:clamp(42px,7vw,56px);text-align:center;padding:0 0 7px;font-variant-numeric:tabular-nums}.time:focus{outline:0;border-bottom:2px solid var(--blue)}.hint{color:var(--muted);font-size:13px;min-height:20px;margin-top:10px}.adjust{gap:8px;margin-top:24px}.add{border:0;border-radius:999px;background:var(--pill);padding:9px 16px;cursor:pointer}
+.bottom{margin-top:auto}.start{width:100%;min-height:46px;border:0;border-radius:999px;background:var(--blue);color:white;font-size:22px;cursor:pointer}.actions{justify-content:center;gap:12px;margin-top:10px}.small{border:0;background:transparent;color:#34516f;cursor:pointer}.hide{display:none!important}.finished .time{color:#d52b2b}
+button:focus-visible,input:focus-visible{outline:3px solid #75aaff;outline-offset:2px}
+@media(max-width:520px){body{padding:8px}.card{min-height:calc(100vh - 16px);padding:10px 9px}.tab{padding:9px 11px;font-size:13px}.main{min-height:250px}}
+</style>
+</head>
+<body>
+<section class="card" id="card" aria-label="회의 타이머">
+<header class="top"><nav class="tabs" aria-label="모드 선택"><button class="tab active" id="timerTab">✓ 타이머</button><button class="tab" id="watchTab">◷ 스톱워치</button></nav><div class="tools"><button class="tool" id="sound" title="알림음 켜기" aria-label="알림음 켜기">◖))</button><button class="tool" id="full" title="전체 화면" aria-label="전체 화면">⛶</button></div></header>
+<main class="main"><div class="clock"><span class="dot" id="dot">·</span><input class="time" id="time" value="5:00" aria-label="시간 입력" inputmode="numeric"></div><div class="hint" id="hint" aria-live="polite">시간을 입력하거나 아래 버튼으로 조절하세요</div><div class="adjust" id="adjust"><button class="add" data-sec="30">+0:30</button><button class="add" data-sec="60">+1:00</button><button class="add" data-sec="300">+5:00</button></div></main>
+<footer class="bottom"><button class="start" id="start" aria-label="시작">▶</button><div class="actions"><button class="small" id="reset">↺ 초기화</button><button class="small hide" id="lap">랩 기록</button></div></footer>
+</section>
+<script>
+(()=>{const $=id=>document.getElementById(id);let mode='timer',running=false,remaining=300,base=300,started=0,interval=null,soundOn=true,ctx=null,laps=0;
+const pad=n=>String(n).padStart(2,'0');
+function fmt(v){v=Math.max(0,Math.floor(v));let h=Math.floor(v/3600),m=Math.floor(v%3600/60),s=v%60;return h?h+':'+pad(m)+':'+pad(s):m+':'+pad(s)}
+function parse(v){let p=v.trim().split(':').map(x=>x.trim());if(p.length<1||p.length>3||p.some(x=>!/^\d+$/.test(x)))return null;let n=p.length===1?Number(p[0])*60:p.length===2?Number(p[0])*60+Number(p[1]):Number(p[0])*3600+Number(p[1])*60+Number(p[2]);return Number.isSafeInteger(n)&&n>0&&n<=359999?n:null}
+function show(v){$('time').value=fmt(v)}
+function setRun(v){running=v;$('start').textContent=v?'Ⅱ':'▶';$('start').setAttribute('aria-label',v?'일시정지':'시작');$('time').readOnly=v;$('adjust').classList.toggle('hide',v||mode==='watch');$('lap').classList.toggle('hide',!v||mode!=='watch');if(interval)clearInterval(interval);interval=v?setInterval(tick,100):null}
+function beep(){if(!soundOn)return;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();let o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;g.gain.setValueAtTime(.001,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.15,ctx.currentTime+.03);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.5);o.start();o.stop(ctx.currentTime+.51)}catch(e){}}
+function tick(){if(mode==='timer'){remaining=Math.max(0,base-(Date.now()-started)/1000);show(remaining);if(remaining<=0){setRun(false);$('card').classList.add('finished');$('hint').textContent='시간이 종료되었습니다';$('dot').textContent='●';beep()}}else show((Date.now()-started)/1000)}
+function start(){if(running){remaining=mode==='timer'?Math.max(0,base-(Date.now()-started)/1000):(Date.now()-started)/1000;setRun(false);show(remaining);$('hint').textContent='일시정지되었습니다';return}$('card').classList.remove('finished');if(mode==='timer'){let n=parse($('time').value);if(!n){$('hint').textContent='분:초 형식으로 시간을 입력해 주세요';$('time').focus();return}remaining=base=n;$('hint').textContent='타이머가 실행 중입니다'}else{base=remaining||0;laps=0;$('hint').textContent='스톱워치 실행 중입니다'}started=Date.now()-(mode==='watch'?base*1000:0);$('dot').textContent='●';setRun(true);tick()}
+function reset(){setRun(false);$('card').classList.remove('finished');remaining=base=mode==='timer'?300:0;show(remaining);$('dot').textContent='·';$('hint').textContent=mode==='timer'?'시간을 입력하거나 아래 버튼으로 조절하세요':'스톱워치가 초기화되었습니다'}
+function change(next){if(mode===next)return;setRun(false);mode=next;$('timerTab').classList.toggle('active',mode==='timer');$('watchTab').classList.toggle('active',mode==='watch');$('adjust').classList.toggle('hide',mode==='watch');$('lap').classList.add('hide');remaining=base=mode==='timer'?300:0;show(remaining);$('time').readOnly=false;$('dot').textContent='·';$('hint').textContent=mode==='timer'?'시간을 입력하거나 아래 버튼으로 조절하세요':'시작 버튼을 눌러 시간을 측정하세요'}
+$('start').onclick=start;$('reset').onclick=reset;$('timerTab').onclick=()=>change('timer');$('watchTab').onclick=()=>change('watch');
+$('adjust').onclick=e=>{let b=e.target.closest('[data-sec]');if(!b)return;let n=parse($('time').value);if(n){remaining=n+Number(b.dataset.sec);show(remaining)}};
+$('time').onchange=()=>{let n=parse($('time').value);if(n){remaining=n;show(n);$('hint').textContent='시작할 준비가 되었습니다'}else{$('hint').textContent='예: 5:00 형식으로 입력해 주세요';show(remaining)}};
+$('time').onkeydown=e=>{if(e.key==='Enter'){e.target.blur();start()}};
+$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'◖))':'◖×';$('sound').title=soundOn?'알림음 켜짐':'알림음 꺼짐';$('sound').setAttribute('aria-label',$('sound').title)};
+$('full').onclick=async()=>{try{if(!document.fullscreenElement)await $('card').requestFullscreen();else await document.exitFullscreen()}catch(e){}};
+$('lap').onclick=()=>{if(running){laps++;$('hint').textContent='랩 '+laps+': '+fmt((Date.now()-started)/1000)}};
+show(remaining)})();
+</script></body></html>
