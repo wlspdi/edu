@@ -1,0 +1,19 @@
+{
+  "name": "회의 타이머",
+  "short_name": "회의 타이머",
+  "description": "회의용 타이머와 스톱워치",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7f9fc",
+  "theme_color": "#e5edff",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
