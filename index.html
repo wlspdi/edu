@@ -2,7 +2,12 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e5edff">
+<meta name="description" content="간편하게 사용하는 회의 타이머와 스톱워치">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
 <title>회의 타이머</title>
 <style>
 :root{--blue:#1260cf;--pale:#e5edff;--pill:#c9dcff;--ink:#10243d;--muted:#52647b}
@@ -43,4 +48,9 @@ $('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'◖))':
 $('full').onclick=async()=>{try{if(!document.fullscreenElement)await $('card').requestFullscreen();else await document.exitFullscreen()}catch(e){}};
 $('lap').onclick=()=>{if(running){laps++;$('hint').textContent='랩 '+laps+': '+fmt((Date.now()-started)/1000)}};
 show(remaining)})();
-</script></body></html>
+</script><script>
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
+</script>
+</body></html>
